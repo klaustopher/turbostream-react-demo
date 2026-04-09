@@ -1,0 +1,21 @@
+{
+  "name": "react-turbo-demo",
+  "private": "true",
+  "devDependencies": {
+    "typescript": "^6.0.2",
+    "vite": "^8.0.8",
+    "vite-plugin-ruby": "^5.2.1"
+  },
+  "dependencies": {
+    "@hotwired/turbo-rails": "^8.0.23",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "rollup": "^4.60.1",
+    "tailwindcss": "^4.2.2",
+    "vite-plugin-rails": "^0.6.0"
+  }
+}
