@@ -1,7 +1,11 @@
 class HomeController < ApplicationController
   def index
     session[:work_packages] ||= default_work_packages.to_json
-    @work_packages_props = { workPackages: current_work_packages }
+    @work_packages_props = {
+      title: "Work Packages",
+      description: summary_description(current_work_packages),
+      workPackages: current_work_packages
+    }
   end
 
   def toggle_status
@@ -17,13 +21,18 @@ class HomeController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream do
-        render turbo_stream: turbo_stream.react_update_item(
-          "work-packages",
-          collection: "workPackages",
-          id: wp["id"],
-          status: wp["status"],
-          subject: "Hello World"
-        )
+        render turbo_stream: [
+          turbo_stream.react_update_item(
+            "work-packages",
+            collection: "workPackages",
+            id: wp["id"],
+            status: wp["status"]
+          ),
+          turbo_stream.react_update(
+            "work-packages",
+            description: summary_description(wps)
+          )
+        ]
       end
     end
   end
@@ -32,6 +41,12 @@ class HomeController < ApplicationController
 
   def current_work_packages
     JSON.parse(session[:work_packages] || default_work_packages.to_json)
+  end
+
+  def summary_description(wps)
+    open = wps.count { |w| w["status"] != "Closed" }
+    closed = wps.count { |w| w["status"] == "Closed" }
+    "#{open} open, #{closed} closed"
   end
 
   def default_work_packages

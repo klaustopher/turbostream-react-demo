@@ -51,7 +51,7 @@ function TurboStreamBridge({
   const [props, setProps] = useState(initialProps);
 
   useEffect(() => {
-    const handler = (e: Event) => {
+    const itemHandler = (e: Event) => {
       const { collection, itemId, updates } = (e as CustomEvent).detail;
 
       setProps((prev) => {
@@ -75,8 +75,22 @@ function TurboStreamBridge({
       });
     };
 
-    element.addEventListener("react-turbo:update-item", handler);
-    return () => element.removeEventListener("react-turbo:update-item", handler);
+    const updateHandler = (e: Event) => {
+      const updates = (e as CustomEvent).detail as Record<string, string>;
+
+      setProps((prev) => {
+        const next = { ...prev, ...updates };
+        element.dataset.reactProps = JSON.stringify(next);
+        return next;
+      });
+    };
+
+    element.addEventListener("react-turbo:update-item", itemHandler);
+    element.addEventListener("react-turbo:update", updateHandler);
+    return () => {
+      element.removeEventListener("react-turbo:update-item", itemHandler);
+      element.removeEventListener("react-turbo:update", updateHandler);
+    };
   }, [element]);
 
   return <Component {...props} />;
@@ -95,9 +109,36 @@ function unmountAll(): void {
 // --- Turbo Stream action ---
 // Knows nothing about React. Just dispatches a DOM event on the target element.
 
-const FRAMEWORK_ATTRS = new Set(["action", "target", "targets", "collection", "item-id"]);
+const BASE_ATTRS = new Set(["action", "target", "targets"]);
+const ITEM_ATTRS = new Set([...BASE_ATTRS, "collection", "item-id"]);
 
 function registerStreamActions(): void {
+  // Merge attributes into top-level props
+  StreamActions.react_update = function () {
+    if (!this.target) {
+      console.error("[react-turbo] react_update requires a target");
+      return;
+    }
+
+    const targetEl = document.getElementById(this.target);
+    if (!targetEl) {
+      console.error(`[react-turbo] No element found with id "${this.target}"`);
+      return;
+    }
+
+    const updates: Record<string, string> = {};
+    for (const attr of this.attributes) {
+      if (!BASE_ATTRS.has(attr.name)) {
+        updates[attr.name] = attr.value;
+      }
+    }
+
+    targetEl.dispatchEvent(
+      new CustomEvent("react-turbo:update", { detail: updates })
+    );
+  };
+
+  // Merge attributes into a specific item in a collection prop
   StreamActions.react_update_item = function () {
     const collection = this.getAttribute("collection");
     const itemId = this.getAttribute("item-id");
@@ -115,7 +156,7 @@ function registerStreamActions(): void {
 
     const updates: Record<string, string> = {};
     for (const attr of this.attributes) {
-      if (!FRAMEWORK_ATTRS.has(attr.name)) {
+      if (!ITEM_ATTRS.has(attr.name)) {
         updates[attr.name] = attr.value;
       }
     }
